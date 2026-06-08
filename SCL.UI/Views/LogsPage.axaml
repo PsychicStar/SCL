@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:SCL.UI.ViewModels"
+             xmlns:models="clr-namespace:SCL.Core.Models;assembly=SCL.Core"
+             xmlns:converters="clr-namespace:SCL.UI.Converters"
+             x:Class="SCL.UI.Views.LogsPage"
+             x:DataType="vm:LogsPageViewModel"
+             x:CompileBindings="True">
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="24,12">
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="运行日志" FontSize="22" FontWeight="Bold" />
+            <Button Content="清空" Command="{Binding ClearLogsCommand}"
+                    VerticalAlignment="Center" />
+        </StackPanel>
+
+        <ListBox Grid.Row="1" ItemsSource="{Binding LogEntries}"
+                 Background="Transparent" BorderThickness="0"
+                 x:Name="LogListBox"
+                 Margin="0,12">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:LogEntry">
+                    <Grid ColumnDefinitions="60,*" Margin="0,1" Tapped="LogItemTapped">
+                        <TextBlock Text="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss}'}"
+                                   FontSize="12" Opacity="0.4" FontFamily="Cascadia Mono,Consolas,monospace"
+                                   VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Message}"
+                                   Foreground="{Binding Level, Converter={StaticResource LogColorConverter}}"
+                                   FontSize="12" FontFamily="Cascadia Mono,Consolas,monospace"
+                                   TextWrapping="Wrap" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal">
+            <TextBlock Text="自动滚动" FontSize="11" Opacity="0.5" />
+        </StackPanel>
+
+    </Grid>
+
+</UserControl>

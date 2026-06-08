@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:SCL.UI.ViewModels"
+             xmlns:uimodels="clr-namespace:SCL.UI.Models"
+             x:Class="SCL.UI.Views.InstancesPage"
+             x:DataType="vm:InstancesPageViewModel"
+             x:CompileBindings="True">
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="24,12">
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="Instances" FontSize="22" FontWeight="Bold" />
+            <Button Content="+ New" Classes="accent"
+                    Command="{Binding AddInstanceCommand}" />
+            <Button Content="Import .mrpack" Classes="tab"
+                    Command="{Binding ImportModpackCommand}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" Margin="0,12">
+            <ItemsControl ItemsSource="{Binding Instances}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="uimodels:GameInstanceViewModel">
+                        <Border Margin="0,4" Padding="16" CornerRadius="8"
+                                Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="15" />
+                                    <TextBlock Text="{Binding DisplayInfo}"
+                                               FontSize="12" Opacity="0.6" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Select"
+                                        Classes="accent" Margin="0,0,8,0"
+                                        Command="{Binding SelectCommand}"
+                                        CommandParameter="{Binding}" />
+                                <Button Grid.Column="2" Content="Delete"
+                                        Command="{Binding DeleteCommand}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <TextBlock Grid.Row="2" Text="{Binding StatusText}"
+                   FontSize="13" Opacity="0.7" />
+
+    </Grid>
+
+</UserControl>

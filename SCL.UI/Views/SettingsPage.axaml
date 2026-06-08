@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:SCL.UI.ViewModels"
+             xmlns:models="clr-namespace:SCL.Core.Models;assembly=SCL.Core"
+             x:Class="SCL.UI.Views.SettingsPage"
+             x:DataType="vm:SettingsPageViewModel"
+             x:CompileBindings="True">
+
+    <ScrollViewer Padding="24,12">
+        <StackPanel Spacing="16" MaxWidth="500">
+
+            <TextBlock Text="Settings" FontSize="22" FontWeight="Bold" Margin="0,0,0,8" />
+
+            <StackPanel Spacing="6">
+                <TextBlock Text="Theme" FontSize="13" Opacity="0.7" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Dark" Classes.tab=""
+                            Classes.active="{Binding IsDarkTheme}"
+                            Command="{Binding ToggleThemeCommand}" CommandParameter="Dark"
+                            Padding="14,6" />
+                    <Button Content="Light" Classes.tab=""
+                            Classes.active="{Binding !IsDarkTheme}"
+                            Command="{Binding ToggleThemeCommand}" CommandParameter="Light"
+                            Padding="14,6" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+                <TextBlock Text="Player Name" FontSize="13" Opacity="0.7" />
+                <TextBox Text="{Binding Username}" PlaceholderText="Player" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+                <TextBlock Text="Max Memory (MB)" FontSize="13" Opacity="0.7" />
+                <Grid ColumnDefinitions="*,80">
+                    <Slider Minimum="512" Maximum="32768" TickFrequency="512"
+                            Value="{Binding MaxMemoryMb}" />
+                    <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"
+                               FontSize="13" Opacity="0.7" Text="{Binding MemoryDisplay}" />
+                </Grid>
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+                <TextBlock Text="Java Runtime" FontSize="13" Opacity="0.7" />
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <ComboBox ItemsSource="{Binding DetectedJavas}"
+                              SelectedItem="{Binding SelectedJava}"
+                              PlaceholderText="正在检测...">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:JavaInfo">
+                                <TextBlock Text="{Binding DisplayText}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="1" Content="Browse" Margin="8,0"
+                            Command="{Binding BrowseJavaCommand}" />
+                    <Button Grid.Column="2" Content="Re-detect"
+                            Command="{Binding ReDetectJavaCommand}" />
+                </Grid>
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+                <TextBlock Text="Minecraft Directory" FontSize="13" Opacity="0.7" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBox Text="{Binding MinecraftDir}"
+                             PlaceholderText="Leave empty for default" />
+                    <Button Grid.Column="1" Content="Browse" Margin="8,0,0,0"
+                            Command="{Binding BrowseDirCommand}" />
+                </Grid>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                <Button Content="Save" Classes="accent"
+                        Command="{Binding SaveCommand}" />
+                <TextBlock Text="{Binding StatusText}" FontSize="13"
+                           Opacity="0.7" VerticalAlignment="Center" />
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

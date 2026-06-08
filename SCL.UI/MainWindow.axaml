@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:SCL.UI.ViewModels"
+        xmlns:models="clr-namespace:SCL.UI.Models"
+        xmlns:views="clr-namespace:SCL.UI.Views"
+        x:Class="SCL.UI.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="SCL Launcher"
+        Width="900" Height="600"
+        MinWidth="700" MinHeight="450"
+        WindowStartupLocation="CenterScreen">
+
+    <Grid>
+        <!-- Toast overlay (topmost, non-interactive to pass-through clicks) -->
+        <views:ToastView HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                         Margin="0,0,20,20"
+                         DataContext="{Binding ToastService}" />
+
+        <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+        <Grid ColumnDefinitions="180,*">
+
+            <!-- Sidebar -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
+                <StackPanel>
+                    <TextBlock Text="SCL" FontSize="18" FontWeight="Bold"
+                               Margin="16,16,0,8"
+                               Foreground="{DynamicResource SystemAccentColor}" />
+                    <ListBox ItemsSource="{Binding NavigationItems}"
+                             SelectedItem="{Binding SelectedItem}"
+                             Background="Transparent"
+                             BorderThickness="0">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:NavigationItem">
+                                <TextBlock Text="{Binding Title}"
+                                           FontSize="14" VerticalAlignment="Center"
+                                           Margin="16,10" Height="36" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+            </Border>
+
+            <!-- Content Area -->
+            <Border Grid.Column="1"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                <ContentControl Content="{Binding CurrentPage}" />
+            </Border>
+
+        </Grid>
+        </Border>
+    </Grid>
+
+</Window>

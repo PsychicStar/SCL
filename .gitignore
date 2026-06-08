@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+.vs/
+*.user
+*.cache
+*.tmp
+*.log
+
+# Rider
+.idea/
+
+# VS Code
+.vscode/
+
+# Claude
+.claude/

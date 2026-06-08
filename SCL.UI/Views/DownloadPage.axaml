@@ -1,0 +1,305 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:SCL.UI.ViewModels"
+             xmlns:uimodels="clr-namespace:SCL.UI.Models"
+             x:Class="SCL.UI.Views.DownloadPage"
+             x:DataType="vm:DownloadPageViewModel"
+             x:CompileBindings="True">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,12">
+
+        <TextBlock Text="Download Center" FontSize="22" FontWeight="Bold" Margin="0,0,0,8" />
+
+        <!-- Top bar: 6 tabs -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+            <Button Content="Vanilla" Classes.tab="" Classes.active="{Binding IsTab0Active}"
+                    Command="{Binding SelectDownloadTabCommand}" CommandParameter="0" />
+            <Button Content="Modpacks" Classes.tab="" Classes.active="{Binding IsTab1Active}"
+                    Command="{Binding SelectDownloadTabCommand}" CommandParameter="1" />
+            <Button Content="Mods" Classes.tab="" Classes.active="{Binding IsTab2Active}"
+                    Command="{Binding SelectDownloadTabCommand}" CommandParameter="2" />
+            <Button Content="Resource Packs" Classes.tab="" Classes.active="{Binding IsTab3Active}"
+                    Command="{Binding SelectDownloadTabCommand}" CommandParameter="3" />
+            <Button Content="Shaders" Classes.tab="" Classes.active="{Binding IsTab4Active}"
+                    Command="{Binding SelectDownloadTabCommand}" CommandParameter="4" />
+            <Button Content="Maps" Classes.tab="" Classes.active="{Binding IsTab5Active}"
+                    Command="{Binding SelectDownloadTabCommand}" CommandParameter="5" />
+        </StackPanel>
+
+        <!-- Vanilla Tab -->
+        <Grid Grid.Row="2" IsVisible="{Binding IsVanillaTab}">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Release" Classes.tab="" Classes.active="{Binding IsCat0Active}"
+                                Command="{Binding SelectVersionCategoryCommand}" CommandParameter="0" />
+                        <Button Content="Snapshot" Classes.tab="" Classes.active="{Binding IsCat1Active}"
+                                Command="{Binding SelectVersionCategoryCommand}" CommandParameter="1" />
+                        <Button Content="Old" Classes.tab="" Classes.active="{Binding IsCat2Active}"
+                                Command="{Binding SelectVersionCategoryCommand}" CommandParameter="2" />
+                        <Button Content="April Fools" Classes.tab="" Classes.active="{Binding IsCat3Active}"
+                                Command="{Binding SelectVersionCategoryCommand}" CommandParameter="3" />
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding InstallForge}"
+                              VerticalAlignment="Center" Margin="8,0,0,0">
+                        <TextBlock Text="Forge" FontSize="12" />
+                    </CheckBox>
+                    <CheckBox Grid.Column="2" IsChecked="{Binding InstallFabric}"
+                              VerticalAlignment="Center" Margin="8,0,0,0">
+                        <TextBlock Text="Fabric" FontSize="12" />
+                    </CheckBox>
+                    <CheckBox Grid.Column="3" IsChecked="{Binding InstallNeoForge}"
+                              VerticalAlignment="Center" Margin="8,0,0,0">
+                        <TextBlock Text="NeoForge" FontSize="12" />
+                    </CheckBox>
+                </Grid>
+
+                <ScrollViewer Grid.Row="1">
+                    <ItemsControl ItemsSource="{Binding FilteredVersions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="uimodels:MinecraftVersionViewModel">
+                                <Border Margin="0,4" Padding="16" CornerRadius="8"
+                                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Id}" FontWeight="Bold" FontSize="15" />
+                                                <Border Background="{DynamicResource SystemAccentColor}"
+                                                        CornerRadius="3" Padding="6,1">
+                                                    <TextBlock Text="{Binding Category}" FontSize="10" Foreground="White" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock FontSize="12" Opacity="0.6">
+                                                <TextBlock.Text>
+                                                    <Binding Path="ReleaseTime" StringFormat="{}{0:yyyy-MM-dd}" />
+                                                </TextBlock.Text>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center"
+                                                   Margin="0,0,12,0" FontSize="13" Opacity="0.7"
+                                                   Text="{Binding InstallStatus}" />
+                                        <Button Grid.Column="2" Content="Install" Classes="accent"
+                                                IsVisible="{Binding !IsInstalled}"
+                                                Command="{Binding InstallCommand}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Grid.Column="3" Content="Launch" Classes="accent"
+                                                IsVisible="{Binding IsInstalled}"
+                                                Command="{Binding LaunchCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding StatusText}" FontSize="13" Opacity="0.7" />
+                            <TextBlock Text="{Binding ProgressStatus}" FontSize="13" Opacity="0.5" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsDownloading}">
+                            <ProgressBar Value="{Binding DownloadProgress}" Height="6" Margin="0,4,0,0" />
+                            <Button Grid.Column="1" Content="Cancel" Margin="8,0,0,0"
+                                    FontSize="11" Padding="8,4"
+                                    Command="{Binding CancelDownloadCommand}" />
+                        </Grid>
+                    </StackPanel>
+            <Button Grid.Column="1" Content="Refresh"
+                    Command="{Binding RefreshVersionsCommand}"
+                    IsEnabled="{Binding !IsLoading}" />
+            </Grid>
+
+            <!-- Install confirmation dialog -->
+            <Border Grid.Row="2" IsVisible="{Binding ShowInstallDialog}"
+                    Background="#AA000000" CornerRadius="8"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Width="400" CornerRadius="12" Padding="32"
+                        Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="Install Options" FontSize="20" FontWeight="Bold" />
+                        <StackPanel Spacing="4">
+                            <TextBlock FontSize="14" FontWeight="SemiBold"
+                                       Text="{Binding SelectedVersionToInstall.Id}" />
+                            <TextBlock FontSize="12" Opacity="0.5">
+                                <TextBlock.Text>
+                                    <Binding Path="SelectedVersionToInstall.ReleaseTime"
+                                             StringFormat="Release date: {0:yyyy-MM-dd}" />
+                                </TextBlock.Text>
+                            </TextBlock>
+                            <Border Background="{DynamicResource SystemAccentColor}"
+                                    CornerRadius="3" Padding="6,1" HorizontalAlignment="Left">
+                                <TextBlock Text="{Binding SelectedVersionToInstall.Category}"
+                                           FontSize="10" Foreground="White" />
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <CheckBox IsChecked="{Binding InstallForge}">
+                                <TextBlock Text="Install Forge" FontSize="13" />
+                            </CheckBox>
+                            <CheckBox IsChecked="{Binding InstallFabric}">
+                                <TextBlock Text="Install Fabric" FontSize="13" />
+                            </CheckBox>
+                            <CheckBox IsChecked="{Binding InstallNeoForge}">
+                                <TextBlock Text="Install NeoForge" FontSize="13" />
+                            </CheckBox>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                            <Button Content="Cancel" Command="{Binding CancelInstallDialogCommand}"
+                                    Padding="20,8" />
+                            <Button Content="Install" Classes="accent"
+                                    Command="{Binding ConfirmInstallCommand}"
+                                    Padding="20,8" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Border>
+        </Grid>
+        </Grid>
+
+        <!-- Modpacks / Mods / Resource Packs / Shaders / Maps Tab -->
+        <Grid Grid.Row="2" IsVisible="{Binding IsOtherTab}">
+            <Grid RowDefinitions="Auto,Auto,*">
+                <StackPanel Spacing="8" Margin="0,0,0,12">
+                    <TextBlock FontSize="16" FontWeight="SemiBold">
+                        <TextBlock.Text>
+                            <Binding Path="SubTabTitle" StringFormat="{}{0} Download" />
+                        </TextBlock.Text>
+                    </TextBlock>
+                    <StackPanel Spacing="4" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ComboBox ItemsSource="{Binding Instances}"
+                                  SelectedItem="{Binding SelectedTargetInstance}"
+                                  PlaceholderText="Select instance..." MinWidth="160" />
+                        <TextBox Text="{Binding SearchQuery}" PlaceholderText="Search..."
+                                 MinWidth="200" />
+                        <Button Content="Search" Classes="accent"
+                                Command="{Binding SearchModrinthCommand}" />
+                        <Button Content="CF" Classes="tab"
+                                Command="{Binding SearchCurseForgeCommand}"
+                                ToolTip.Tip="Search CurseForge" FontSize="11" Padding="8,6" />
+                    </StackPanel>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1">
+                    <StackPanel>
+                        <!-- Loading -->
+                        <TextBlock IsVisible="{Binding IsLoading}"
+                                   Text="Searching..."
+                                   FontSize="13" Opacity="0.5"
+                                   HorizontalAlignment="Center" Margin="0,40,0,0" />
+
+                        <!-- Empty state -->
+                        <StackPanel IsVisible="{Binding IsModrinthEmpty}"
+                                    HorizontalAlignment="Center" Margin="0,40,0,0"
+                                    Spacing="8">
+                            <TextBlock Text="No results found" FontSize="16"
+                                       Opacity="0.6" HorizontalAlignment="Center" />
+                            <TextBlock FontSize="12" Opacity="0.4"
+                                       HorizontalAlignment="Center"
+                                       Text="Try adjusting your search terms or select a different category" />
+                        </StackPanel>
+
+                        <!-- CurseForge section -->
+                        <TextBlock IsVisible="{Binding !IsCurseforgeEmpty}"
+                                   Text="CurseForge" FontSize="12" FontWeight="Bold"
+                                   Opacity="0.5" Margin="0,8,0,2" />
+                        <ItemsControl ItemsSource="{Binding CurseforgeProjects}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="uimodels:ModrinthProjectViewModel">
+                                    <Border Margin="0,2" Padding="10,8" CornerRadius="6"
+                                            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold"
+                                                           FontSize="12" TextTrimming="CharacterEllipsis"
+                                                           MaxWidth="360" />
+                                                <TextBlock Text="{Binding Description}"
+                                                           FontSize="10" Opacity="0.4"
+                                                           MaxLines="1" TextTrimming="CharacterEllipsis"
+                                                           MaxWidth="360" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="DL" Classes="accent"
+                                                    FontSize="10" Padding="10,4"
+                                                    Command="{Binding DownloadCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Modrinth section -->
+                        <TextBlock IsVisible="{Binding !IsModrinthEmpty}"
+                                   Text="Modrinth" FontSize="12" FontWeight="Bold"
+                                   Opacity="0.5" Margin="0,12,0,2" />
+                        <ItemsControl ItemsSource="{Binding ModrinthProjects}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="uimodels:ModrinthProjectViewModel">
+                                    <Border Margin="0,4" Padding="12,10" CornerRadius="8"
+                                            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                                        <Grid ColumnDefinitions="40,*,Auto">
+                                            <!-- Mod icon -->
+                                            <Border Width="36" Height="36" CornerRadius="6"
+                                                    Background="{DynamicResource SystemAccentColor}"
+                                                    VerticalAlignment="Top">
+                                                <Image Source="{Binding IconUrl}"
+                                                       Width="28" Height="28"
+                                                       Margin="4" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="10,0" Spacing="3"
+                                                        VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold"
+                                                           FontSize="13" TextTrimming="CharacterEllipsis"
+                                                           MaxWidth="360" />
+                                                <TextBlock Text="{Binding Description}"
+                                                           FontSize="11" Opacity="0.5"
+                                                           MaxLines="2" TextWrapping="Wrap"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           MaxWidth="360" />
+                                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                                    <TextBlock FontSize="10" Opacity="0.4">
+                                                        <TextBlock.Text>
+                                                            <Binding Path="Downloads" StringFormat="{}↓ {0:N0}" />
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding ProjectType}"
+                                                               FontSize="10" Opacity="0.4" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Content="Download" Classes="accent"
+                                                    VerticalAlignment="Center"
+                                                    FontSize="12" Padding="14,6"
+                                                    Command="{Binding DownloadCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                    <TextBlock Text="{Binding StatusText}" FontSize="12" Opacity="0.5" />
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsDownloading}">
+                        <ProgressBar Value="{Binding DownloadProgress}" Height="6" Margin="0,4,0,0" />
+                        <Button Grid.Column="1" Content="Cancel" Margin="8,0,0,0"
+                                FontSize="11" Padding="8,4"
+                                Command="{Binding CancelDownloadCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <!-- Status bar -->
+        <StackPanel Grid.Row="3" Margin="0,8,0,0">
+            <TextBlock Text="{Binding StatusText}" FontSize="12" Opacity="0.5" />
+        </StackPanel>
+
+    </Grid>
+
+</UserControl>

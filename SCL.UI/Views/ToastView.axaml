@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:SCL.UI.Services"
+             x:Class="SCL.UI.Views.ToastView"
+             x:DataType="services:ToastService"
+             x:CompileBindings="True"
+             IsHitTestVisible="False">
+
+    <Border x:Name="ToastBorder"
+            IsVisible="{Binding IsVisible}"
+            Padding="20,14"
+            CornerRadius="10"
+            Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+            BoxShadow="0 4 12 rgba(0,0,0,0.4)"
+            MaxWidth="380"
+            Opacity="0">
+        <Border.Transitions>
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="SineEaseOut" />
+            </Transitions>
+        </Border.Transitions>
+        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+            <!-- Type-colored icon circle -->
+            <Border Width="28" Height="28" CornerRadius="14"
+                    VerticalAlignment="Top" Margin="0,0,12,0">
+                <Border.Background>
+                    <SolidColorBrush Color="{Binding IconBackground}" />
+                </Border.Background>
+                <TextBlock Text="{Binding IconGlyph}" FontSize="14" FontWeight="Bold"
+                           Foreground="White" HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+            </Border>
+
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="14" />
+                <TextBlock Text="{Binding Message}" FontSize="12"
+                           Opacity="0.8" TextWrapping="Wrap" MaxLines="4" />
+            </StackPanel>
+
+            <!-- Dismiss button -->
+            <Button Grid.Column="2" Content="✕" FontSize="12"
+                    Background="Transparent" BorderThickness="0"
+                    Opacity="0.5" Padding="6,2" Margin="8,0,0,0"
+                    Command="{Binding DismissCommand}"
+                    VerticalAlignment="Top" />
+        </Grid>
+    </Border>
+
+</UserControl>
