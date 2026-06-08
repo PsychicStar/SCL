@@ -46,6 +46,12 @@ public partial class DownloadPageViewModel : ViewModelBase
     [ObservableProperty] private bool _showInstallDialog;
     [ObservableProperty] private MinecraftVersion? _selectedVersionToInstall;
 
+    // Modrinth category filter & pagination
+    [ObservableProperty] private int _modrinthCategory;
+    private int _modrinthOffset;
+    private int _modrinthTotal;
+    [ObservableProperty] private bool _hasMoreModrinth;
+
     private List<MinecraftVersionViewModel> _cachedVersions = [];
     private CancellationTokenSource? _cts;
 
@@ -61,6 +67,11 @@ public partial class DownloadPageViewModel : ViewModelBase
     public bool IsCat1Active => VersionCategory == 1;
     public bool IsCat2Active => VersionCategory == 2;
     public bool IsCat3Active => VersionCategory == 3;
+    public bool IsMrCat0Active => ModrinthCategory == 0;
+    public bool IsMrCat1Active => ModrinthCategory == 1;
+    public bool IsMrCat2Active => ModrinthCategory == 2;
+    public bool IsMrCat3Active => ModrinthCategory == 3;
+    public bool IsMrCat4Active => ModrinthCategory == 4;
 
     public DownloadPageViewModel(
         VersionService vs, ConfigService cs, DownloadService ds,
@@ -97,6 +108,9 @@ public partial class DownloadPageViewModel : ViewModelBase
             SubTabTitle = i switch { 0 => "Vanilla", 1 => "Modpacks", 2 => "Mods", 3 => "Resource Packs", 4 => "Shaders", 5 => "Maps", _ => "" };
             if (i >= 1 && i <= 5)
             {
+                _modrinthOffset = 0;
+                _modrinthTotal = 0;
+                HasMoreModrinth = false;
                 _ = SearchModrinthAsync();
                 _ = SearchCurseForgeAsync();
             }
@@ -105,6 +119,20 @@ public partial class DownloadPageViewModel : ViewModelBase
 
     // ===== Vanilla =====
     [RelayCommand] private void SelectVersionCategory(string idx) { if (int.TryParse(idx, out var i)) { VersionCategory = i; OnPropertyChanged(nameof(IsCat0Active)); OnPropertyChanged(nameof(IsCat1Active)); OnPropertyChanged(nameof(IsCat2Active)); OnPropertyChanged(nameof(IsCat3Active)); ApplyVersionFilter(); } }
+
+    [RelayCommand]
+    private void SelectModrinthCategory(string idx)
+    {
+        if (int.TryParse(idx, out var i))
+        {
+            ModrinthCategory = i;
+            OnPropertyChanged(nameof(IsMrCat0Active)); OnPropertyChanged(nameof(IsMrCat1Active));
+            OnPropertyChanged(nameof(IsMrCat2Active)); OnPropertyChanged(nameof(IsMrCat3Active));
+            OnPropertyChanged(nameof(IsMrCat4Active));
+            _modrinthOffset = 0; _modrinthTotal = 0; HasMoreModrinth = false;
+            _ = SearchModrinthAsync();
+        }
+    }
 
     [RelayCommand]
     private async Task RefreshVersionsAsync()
@@ -381,10 +409,11 @@ public partial class DownloadPageViewModel : ViewModelBase
                     DownloadCommand = DownloadModrinthCommand
                 }));
 
-            // Also search Modrinth
-            var pt2 = DownloadTab switch { 1 => "modpack", 2 => "mod", 3 => "resourcepack", 4 => "shader", 5 => "mod", _ => "mod" };
-            var modrinthResults = await _modrinth.SearchProjectsAsync(pt2, SearchQuery, 30);
-            var mrProjects = modrinthResults.Select(p => new ModrinthProjectViewModel(p)
+            // Also search Modrinth (first page only, independent of pagination state)
+            var modrinthResult = await _modrinth.SearchProjectsAsync(
+                DownloadTab switch { 1 => "modpack", 2 => "mod", 3 => "resourcepack", 4 => "shader", 5 => "mod", _ => "mod" },
+                SearchQuery, 30, 0);
+            var mrProjects = (modrinthResult?.Hits ?? []).Select(p => new ModrinthProjectViewModel(p)
             {
                 DownloadCommand = DownloadModrinthCommand
             }).ToList();
@@ -408,30 +437,60 @@ public partial class DownloadPageViewModel : ViewModelBase
     private async Task SearchModrinthAsync()
     {
         if (DownloadTab < 1 || DownloadTab > 5) return;
-        var pt = DownloadTab switch { 1 => "modpack", 2 => "mod", 3 => "resourcepack", 4 => "shader", 5 => "mod", _ => "mod" };
+        var pt = GetModrinthProjectType();
         IsLoading = true; StatusText = "Searching..."; HasModrinthError = false;
         try
         {
-            var projects = await _modrinth.SearchProjectsAsync(pt, SearchQuery, 30);
-            ModrinthProjects = new ObservableCollection<ModrinthProjectViewModel>(
-                projects.Select(p => new ModrinthProjectViewModel(p)
-                {
-                    DownloadCommand = DownloadModrinthCommand
-                }));
+            var result = await _modrinth.SearchProjectsAsync(pt, SearchQuery, 30, _modrinthOffset);
+            if (result == null)
+            {
+                HasModrinthError = true; IsModrinthEmpty = true;
+                ModrinthProjects = [];
+                StatusText = "Search failed";
+                return;
+            }
+
+            var vms = result.Hits.Select(p => new ModrinthProjectViewModel(p)
+            {
+                DownloadCommand = DownloadModrinthCommand
+            }).ToList();
+
+            if (_modrinthOffset == 0)
+            {
+                ModrinthProjects = new ObservableCollection<ModrinthProjectViewModel>(vms);
+            }
+            else
+            {
+                foreach (var vm in vms) ModrinthProjects.Add(vm);
+            }
+
+            _modrinthTotal = result.TotalHits;
+            HasMoreModrinth = ModrinthProjects.Count < result.TotalHits;
             IsModrinthEmpty = ModrinthProjects.Count == 0;
             IsLoading = false;
             StatusText = IsModrinthEmpty
                 ? "No results found. Try a different search term."
-                : $"Found {projects.Count} projects";
+                : $"Found {ModrinthProjects.Count} of {result.TotalHits} projects";
         }
         catch (Exception ex)
         {
             IsLoading = false;
             HasModrinthError = true;
-            ModrinthProjects = new ObservableCollection<ModrinthProjectViewModel>();
-            IsModrinthEmpty = true;
+            if (_modrinthOffset == 0)
+                ModrinthProjects = new ObservableCollection<ModrinthProjectViewModel>();
+            IsModrinthEmpty = ModrinthProjects.Count == 0;
             StatusText = $"Search failed: {ex.Message}";
         }
+    }
+
+    [RelayCommand]
+    private async Task LoadMoreModrinthAsync()
+    {
+        if (!HasMoreModrinth || IsLoading) return;
+        _modrinthOffset = ModrinthProjects.Count;
+        IsLoading = true;
+        await SearchModrinthAsync();
+        IsLoading = false;
     }
 
     [RelayCommand]
@@ -461,6 +520,16 @@ public partial class DownloadPageViewModel : ViewModelBase
     }
 
     // ===== Helpers =====
+    /// <summary>Returns the Modrinth project_type facet value based on current tab + category filter.</summary>
+    private string GetModrinthProjectType()
+    {
+        // If a specific category is selected (non-zero), use it
+        if (ModrinthCategory > 0)
+            return ModrinthCategory switch { 1 => "mod", 2 => "modpack", 3 => "resourcepack", 4 => "shader", _ => "mod" };
+
+        // Otherwise use the current tab
+        return DownloadTab switch { 1 => "modpack", 2 => "mod", 3 => "resourcepack", 4 => "shader", 5 => "mod", _ => "mod" };
+    }
     private static void AddTaskIfMissing(string path, string url, List<(string, string, string?)> tasks, string? sha1 = null)
     {
         if (!File.Exists(path)) { var d = Path.GetDirectoryName(path); if (!string.IsNullOrEmpty(d)) Directory.CreateDirectory(d); tasks.Add((url, path, sha1)); }

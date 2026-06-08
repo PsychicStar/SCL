@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SCL.Core.Models;
@@ -32,6 +33,9 @@ public partial class HomePageViewModel : ViewModelBase
 
     [ObservableProperty] private GameInstance? _selectedInstance;
     [ObservableProperty] private ObservableCollection<GameInstance> _instances = [];
+
+    // Avatar
+    [ObservableProperty] private Bitmap? _avatarBitmap;
 
     // Update banner
     [ObservableProperty] private bool _hasUpdate;
@@ -74,6 +78,10 @@ public partial class HomePageViewModel : ViewModelBase
 
         RefreshInstanceInfo();
 
+        // Load avatar if logged in
+        if (IsLoggedIn && SelectedAccount != null)
+            _ = LoadAvatarAsync(SelectedAccount.AvatarUrl);
+
         // Background: check for updates
         _ = CheckUpdateAsync();
     }
@@ -87,6 +95,24 @@ public partial class HomePageViewModel : ViewModelBase
             UpdateUrl = release.Url;
             HasUpdate = true;
         }
+    }
+
+    private static async Task<Bitmap?> DownloadAvatarAsync(string url)
+    {
+        if (string.IsNullOrEmpty(url)) return null;
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            var bytes = await http.GetByteArrayAsync(url);
+            using var ms = new MemoryStream(bytes);
+            return new Bitmap(ms);
+        }
+        catch { return null; }
+    }
+
+    private async Task LoadAvatarAsync(string url)
+    {
+        AvatarBitmap = await DownloadAvatarAsync(url);
     }
 
     [RelayCommand]
@@ -106,6 +132,11 @@ public partial class HomePageViewModel : ViewModelBase
             _auth.SwitchAccount(value);
             Username = value.Username;
             IsLoggedIn = value.IsLoggedIn;
+            _ = LoadAvatarAsync(value.AvatarUrl);
+        }
+        else
+        {
+            AvatarBitmap = null;
         }
     }
 

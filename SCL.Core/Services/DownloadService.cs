@@ -5,13 +5,34 @@ namespace SCL.Core.Services;
 public class DownloadService
 {
     private readonly HttpClient _http;
+    private readonly ConfigService _config;
     private readonly LogService _log;
     private readonly SemaphoreSlim _parallelLimit = new(8);
 
     public DownloadService(HttpClient http, ConfigService config, LogService log)
     {
         _http = http;
+        _config = config;
         _log = log;
+    }
+
+    /// <summary>Use BMCLAPI mirror (bangbang93) for faster downloads in China.</summary>
+    public bool UseMirror
+    {
+        get => _config.Config.UseMirror;
+        set { _config.Config.UseMirror = value; _config.Save(); }
+    }
+
+    /// <summary>Rewrites Mojang CDN URLs to BMCLAPI mirror if UseMirror is enabled.</summary>
+    private string ResolveUrl(string url)
+    {
+        if (!UseMirror || string.IsNullOrEmpty(url)) return url;
+
+        return url
+            .Replace("https://resources.download.minecraft.com", "https://bmclapi2.bangbang93.com/assets")
+            .Replace("https://launchermeta.mojang.com", "https://bmclapi2.bangbang93.com")
+            .Replace("https://launcher.mojang.com", "https://bmclapi2.bangbang93.com")
+            .Replace("https://libraries.minecraft.net", "https://bmclapi2.bangbang93.com/libraries");
     }
 
     public async Task DownloadFileAsync(
@@ -35,7 +56,7 @@ public class DownloadService
             existingBytes = new FileInfo(tempPath).Length;
         }
 
-        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        var request = new HttpRequestMessage(HttpMethod.Get, ResolveUrl(url));
         if (existingBytes > 0)
         {
             request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(existingBytes, null);
@@ -49,7 +70,7 @@ public class DownloadService
             request.Dispose();
             DeleteWithRetry(tempPath);
             existingBytes = 0;
-            request = new HttpRequestMessage(HttpMethod.Get, url);
+            request = new HttpRequestMessage(HttpMethod.Get, ResolveUrl(url));
             response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         }
 
@@ -135,7 +156,7 @@ public class DownloadService
                 await headSemaphore.WaitAsync(ct);
                 try
                 {
-                    using var req = new HttpRequestMessage(HttpMethod.Head, f.url);
+                    using var req = new HttpRequestMessage(HttpMethod.Head, ResolveUrl(f.url));
                     using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
                     resp.EnsureSuccessStatusCode();
                     return resp.Content.Headers.ContentLength ?? 0L;
@@ -212,7 +233,7 @@ public class DownloadService
             var tempPath = savePath + ".downloading";
             DeleteWithRetry(tempPath);
 
-            var request = new HttpRequestMessage(HttpMethod.Get, url);
+            var request = new HttpRequestMessage(HttpMethod.Get, ResolveUrl(url));
             var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
             response.EnsureSuccessStatusCode();
 
@@ -260,7 +281,7 @@ public class DownloadService
 
     public async Task<string> DownloadStringAsync(string url, CancellationToken ct = default)
     {
-        return await _http.GetStringAsync(url, ct);
+        return await _http.GetStringAsync(ResolveUrl(url), ct);
     }
 
     private static void DeleteWithRetry(string path)

@@ -115,12 +115,20 @@
 
                 <!-- Logged in -->
                 <StackPanel IsVisible="{Binding IsLoggedIn}" Spacing="8">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="✓" FontSize="16" VerticalAlignment="Center"
-                                   Foreground="#4CAF50" />
-                        <StackPanel>
-                            <TextBlock FontSize="15" FontWeight="SemiBold"
-                                       Text="{Binding Username}" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <!-- Avatar -->
+                        <Border Width="48" Height="48" CornerRadius="24"
+                                Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
+                            <Image Source="{Binding AvatarBitmap}"
+                                   Width="48" Height="48" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="✓" FontSize="16" VerticalAlignment="Center"
+                                           Foreground="#4CAF50" />
+                                <TextBlock FontSize="15" FontWeight="SemiBold"
+                                           Text="{Binding Username}" />
+                            </StackPanel>
                             <TextBlock Text="Microsoft Account" FontSize="11" Opacity="0.5" />
                         </StackPanel>
                     </StackPanel>

@@ -17,4 +17,5 @@ public class SCLConfig
     public int WindowHeight { get; set; } = 600;
     public bool WindowMaximized { get; set; }
     public bool CloseToTray { get; set; } = true;
+    public bool UseMirror { get; set; } = true;
 }

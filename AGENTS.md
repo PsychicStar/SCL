@@ -283,6 +283,7 @@ public ForgeService(..., DownloadService download) { _download = download; }
 | ForgeService/NeoForgeService DI bypass | Both now constructor-inject `DownloadService`; no `new DownloadService(...)` anywhere |
 | 静默吞异常 → LogService.Error | All non-static catch blocks log via `_log.Error`; 9 catches fixed across ModrinthService, DownloadService, ForgeService, NeoForgeService, LaunchService |
 | 系统托盘图标 | 关闭窗口→最小化到托盘；右键菜单含「显示主窗口」+「退出」；`SCLConfig.CloseToTray` 开关；32×32 方块棕色简易图标 |
+| Modrinth 分类筛选 + 分页 | `SearchProjectsAsync` 支持 offset/limit 参数 + 返回 `total_hits`；类型筛选按钮（All/Mod/Modpack/Resource Pack/Shader）；Load More 按钮 |
 
 ---
 

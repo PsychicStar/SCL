@@ -95,4 +95,9 @@ public class PlayerAccount
     public string RefreshToken { get; set; } = string.Empty;
     public DateTime ExpiresAt { get; set; }
     public bool IsLoggedIn => !string.IsNullOrEmpty(AccessToken);
+
+    /// <summary>Public avatar URL (mc-heads.net, no auth needed).</summary>
+    public string AvatarUrl => string.IsNullOrEmpty(Uuid)
+        ? ""
+        : $"https://mc-heads.net/avatar/{Uuid}/64";
 }

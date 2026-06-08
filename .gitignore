@@ -20,3 +20,9 @@ obj/
 
 # Claude
 .claude/
+
+# CodeGraph
+.codegraph/
+
+# Notes
+SCL优化修改记录.md

@@ -19,24 +19,24 @@ public class ModrinthService
         _log = log;
     }
 
-    public async Task<List<ModrinthProject>> SearchProjectsAsync(string projectType, string? query = null, int limit = 20, CancellationToken ct = default)
+    public async Task<ModrinthSearchResult?> SearchProjectsAsync(string projectType, string? query = null, int limit = 20, int offset = 0, CancellationToken ct = default)
     {
         try
         {
             var facetsJson = $"[[\"project_type:{projectType}\"]]";
             var queryParam = string.IsNullOrEmpty(query) ? "" : $"&query={Uri.EscapeDataString(query)}";
-            var url = $"{BaseUrl}/search?facets={Uri.EscapeDataString(facetsJson)}{queryParam}&limit={limit}&offset=0";
+            var url = $"{BaseUrl}/search?facets={Uri.EscapeDataString(facetsJson)}{queryParam}&limit={limit}&offset={offset}";
 
-            _log.Info($"Modrinth search: type={projectType}");
+            _log.Info($"Modrinth search: type={projectType} offset={offset} limit={limit}");
             var json = await _http.GetStringAsync(url, ct);
             var result = JsonSerializer.Deserialize<ModrinthSearchResult>(json);
-            _log.Info($"Modrinth found {result?.Hits.Count ?? 0} results");
-            return result?.Hits ?? [];
+            _log.Info($"Modrinth found {result?.Hits.Count ?? 0} results (total: {result?.TotalHits ?? 0})");
+            return result;
         }
         catch (Exception ex)
         {
             _log.Error($"Modrinth search failed: {ex.Message}");
-            return [];
+            return null;
         }
     }
 
